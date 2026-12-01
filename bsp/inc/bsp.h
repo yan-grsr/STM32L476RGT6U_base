@@ -23,5 +23,5 @@ void USART2_Init(void);
 
 void I2C3_Init(void);
 
-
+uint8_t I2C3_READ(uint8_t device_address, uint8_t register_address, uint8_t * buffer, uint8_t nbytes);
 #endif /* INC_BSP_H_ */

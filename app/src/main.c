@@ -16,7 +16,6 @@
  ******************************************************************************
  */
 #include "main.h"
-#include "bsp.h"
 
 int main()
 {
@@ -27,38 +26,22 @@ int main()
 
 	// Initialize Debug Console
 	USART2_Init();
-	my_printf("Console ready!\r\n");
+	my_printf("\r\nConsole ready!\r\n");
 	my_printf("SYSCLK = %d Hz\r\n", SystemCoreClock);
 
 	I2C3_Init();
+	uint8_t rx_data[3];
+	uint8_t debug;
+	debug = I2C3_READ(0b1011101, 0x28, rx_data, 3);
+	my_printf("Debug : %d\r\n",debug);
+	my_printf("Pression : %d\r\n", (uint32_t)(rx_data[0] | rx_data[1] << 8U | rx_data[2] << 16U)/4096);
 
-	// Start I2C transaction
-	I2C3->CR2 |= I2C_CR2_START;
+	uint32_t i;
+	while (1){
+		debug = I2C3_READ(0b1011101, 0x28, rx_data, 3);
+		my_printf("Debug : %d\r\n",debug);
+		my_printf("Pression : %d\r\n\r\n", (uint32_t)(rx_data[0] | rx_data[1] << 8U | rx_data[2] << 16U)/4096);
 
-	uint8_t	i, sent = 0;
-
-	// Main loop
-	while(1)
-	{
-		// If User-Button is pushed down
-		if (Button_Get_State() == 1)
-		{
-			LED_On();	// Keep LED On
-
-			// Send '#' only once
-			if (sent == 0)
-			{
-				my_printf("Console ready!\r\n");
-				my_printf("#%d\r\n", i);
-				sent = 1;
-				i++;
-			}
-		}
-		// If User-Button is released
-		else
-		{
-			LED_Off();	// Keep LED Off
-			sent = 0;
-		}
+		for (i = 100000 ; i > 0 ; i--){}
 	}
 }

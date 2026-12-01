@@ -8,6 +8,8 @@
 #ifndef INC_MAIN_H_
 #define INC_MAIN_H_
 
+#include "bsp.h"
+
 int my_printf	(const char *format, ...);
 int my_sprintf	(char *out, const char *format, ...);
 
