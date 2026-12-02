@@ -6,7 +6,7 @@
  */
 
 #include "bsp.h"
-
+#include "main.h"
 
 /*
  * Initialize LED2 on PA5
@@ -191,7 +191,7 @@ uint8_t I2C3_READ(uint8_t device_address, uint8_t register_address, uint8_t * bu
 	I2C3->CR2 &= ~I2C_CR2_SADD_Msk;
 	I2C3->CR2 |= device_address <<1U << I2C_CR2_SADD_Pos;
 
-	I2C3->CR2 &= ~I2C_CR2_RD_WRN; // Write mode
+	I2C3->CR2 &= ~I2C_CR2_RD_WRN; // Write mode3
 
 	I2C3->CR2 &= ~I2C_CR2_NBYTES;
 	I2C3->CR2 |= 1 << I2C_CR2_NBYTES_Pos; // 1 byte for the slave address
@@ -232,6 +232,73 @@ uint8_t I2C3_READ(uint8_t device_address, uint8_t register_address, uint8_t * bu
 			}
 		}
 		*buffer = I2C3->RXDR;
+		buffer++;
+		n++;
+	}
+
+	I2C3->CR2 |= I2C_CR2_STOP;
+
+	timeout = 100000;
+	while ((I2C3->ISR & I2C_ISR_STOPF) != I2C_ISR_STOPF){
+		timeout--;
+		if (timeout == 0) {
+			return 4;
+		}
+	}
+
+	return 0 ;
+}
+
+uint8_t I2C3_WRITE(uint8_t device_address, uint8_t register_address, uint8_t * buffer, uint8_t nbytes){
+	uint8_t n = 0;
+	uint32_t timeout;
+
+	I2C3->CR2 &= ~I2C_CR2_SADD_Msk;
+	I2C3->CR2 |= device_address <<1U << I2C_CR2_SADD_Pos;
+
+	I2C3->CR2 &= ~I2C_CR2_RD_WRN; // Write mode3
+
+	I2C3->CR2 &= ~I2C_CR2_NBYTES;
+	I2C3->CR2 |= 1 << I2C_CR2_NBYTES_Pos; // 1 byte for the slave address
+	I2C3->CR2 &= ~I2C_CR2_AUTOEND;
+
+	I2C3->CR2 |= I2C_CR2_START; // Start transaction
+
+	// wait for acknowledgment
+	timeout = 100000;
+	while (((I2C3->ISR) & I2C_ISR_TXIS) != I2C_ISR_TXIS){
+		timeout--;
+		if (timeout == 0) {
+			return 1;
+		}
+	}
+
+	I2C3->TXDR = register_address; // Send the slave address
+	timeout = 100000;
+	while (((I2C3->ISR) & I2C_ISR_TC) != I2C_ISR_TC){
+		timeout--;
+		if (timeout == 0) {
+			return 2;
+		}
+	}
+
+	I2C3->CR2 &= ~I2C_CR2_NBYTES_Msk; // Reset NBYTES register
+	I2C3->CR2 |= nbytes << I2C_CR2_NBYTES_Pos; // Set NBYTES register
+
+	I2C3->CR2 |= I2C_CR2_START; // Start transaction
+
+	timeout = 100000;
+	while (n < nbytes) {
+		if ((I2C3->ISR & I2C_ISR_NACKF) == I2C_ISR_NACKF) {
+			return 5;
+		}
+		while ((I2C3->ISR & I2C_ISR_TXE) != I2C_ISR_TXE){
+			timeout--;
+			if (timeout == 0) {
+				return 3;
+			}
+		}
+		I2C3->TXDR = (0x80) & I2C_TXDR_TXDATA;
 		buffer++;
 		n++;
 	}

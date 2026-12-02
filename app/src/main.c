@@ -31,17 +31,21 @@ int main()
 
 	I2C3_Init();
 	uint8_t rx_data[3];
+	uint8_t tx_data[1]; // Set 1st bit to enable the sensor other are default values
+	tx_data[1] = 0x80;
 	uint8_t debug;
+	debug = I2C3_WRITE(0b1011101,  0x20, tx_data, 1);
+	I2C3_Init();
 	debug = I2C3_READ(0b1011101, 0x28, rx_data, 3);
 	my_printf("Debug : %d\r\n",debug);
-	my_printf("Pression : %d\r\n", (uint32_t)(rx_data[0] | rx_data[1] << 8U | rx_data[2] << 16U)/4096);
-
-	uint32_t i;
-	while (1){
-		debug = I2C3_READ(0b1011101, 0x28, rx_data, 3);
-		my_printf("Debug : %d\r\n",debug);
-		my_printf("Pression : %d\r\n\r\n", (uint32_t)(rx_data[0] | rx_data[1] << 8U | rx_data[2] << 16U)/4096);
-
-		for (i = 100000 ; i > 0 ; i--){}
-	}
+	my_printf("Pression : %d hPa\r\n\r\n", (uint32_t)(rx_data[0] | rx_data[1] << 8U | rx_data[2] << 16U)/4096);
+	//uint32_t i;
+	//while (1){
+	//	debug = I2C3_READ(0b1011101, 0x28, rx_data, 3);
+	//	my_printf("Debug : %d\r\n",debug);
+	//	my_printf("Pression : %d hPa\r\n\r\n", (uint32_t)(rx_data[0] | rx_data[1] << 8U | rx_data[2] << 16U)/4096);
+//
+	//	for (i = 100000 ; i > 0 ; i--){}
+	//}
+	return 0;
 }
