@@ -25,6 +25,6 @@ void I2C3_Init(void);
 
 uint8_t I2C3_READ(uint8_t device_address, uint8_t register_address, uint8_t * buffer, uint8_t nbytes);
 uint8_t I2C3_WRITE(uint8_t device_address, uint8_t register_address, uint8_t * buffer, uint8_t nbytes);
-
+void I2C3_STOP(void);
 
 #endif /* INC_BSP_H_ */

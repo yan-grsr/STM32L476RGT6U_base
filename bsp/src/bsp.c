@@ -204,15 +204,24 @@ uint8_t I2C3_READ(uint8_t device_address, uint8_t register_address, uint8_t * bu
 	while (((I2C3->ISR) & I2C_ISR_TXIS) != I2C_ISR_TXIS){
 		timeout--;
 		if (timeout == 0) {
+			I2C3_STOP();
 			return 1;
 		}
 	}
 
-	I2C3->TXDR = register_address; // Send the slave address
+	if (nbytes > 1) {
+		I2C3->TXDR = (register_address | 0x80); // Send the slave address
+	}
+	else {
+		I2C3->TXDR = register_address; // Send the slave address
+	}
+
+
 	timeout = 100000;
 	while (((I2C3->ISR) & I2C_ISR_TC) != I2C_ISR_TC){
 		timeout--;
 		if (timeout == 0) {
+			I2C3_STOP();
 			return 2;
 		}
 	}
@@ -220,7 +229,7 @@ uint8_t I2C3_READ(uint8_t device_address, uint8_t register_address, uint8_t * bu
 	I2C3->CR2 |= I2C_CR2_RD_WRN; // Read mode
 	I2C3->CR2 &= ~I2C_CR2_NBYTES_Msk; // Reset NBYTES register
 	I2C3->CR2 |= nbytes << I2C_CR2_NBYTES_Pos; // Set NBYTES register
-
+	I2C3->CR2 &= ~I2C_CR2_AUTOEND;
 	I2C3->CR2 |= I2C_CR2_START; // Start transaction
 
 	timeout = 100000;
@@ -228,6 +237,7 @@ uint8_t I2C3_READ(uint8_t device_address, uint8_t register_address, uint8_t * bu
 		while ((I2C3->ISR & I2C_ISR_RXNE) != I2C_ISR_RXNE){
 			timeout--;
 			if (timeout == 0) {
+				I2C3_STOP();
 				return 3;
 			}
 		}
@@ -236,15 +246,7 @@ uint8_t I2C3_READ(uint8_t device_address, uint8_t register_address, uint8_t * bu
 		n++;
 	}
 
-	I2C3->CR2 |= I2C_CR2_STOP;
-
-	timeout = 100000;
-	while ((I2C3->ISR & I2C_ISR_STOPF) != I2C_ISR_STOPF){
-		timeout--;
-		if (timeout == 0) {
-			return 4;
-		}
-	}
+	I2C3_STOP();
 
 	return 0 ;
 }
@@ -256,10 +258,10 @@ uint8_t I2C3_WRITE(uint8_t device_address, uint8_t register_address, uint8_t * b
 	I2C3->CR2 &= ~I2C_CR2_SADD_Msk;
 	I2C3->CR2 |= device_address <<1U << I2C_CR2_SADD_Pos;
 
-	I2C3->CR2 &= ~I2C_CR2_RD_WRN; // Write mode3
+	I2C3->CR2 &= ~I2C_CR2_RD_WRN; // Write mode
 
 	I2C3->CR2 &= ~I2C_CR2_NBYTES;
-	I2C3->CR2 |= 1 << I2C_CR2_NBYTES_Pos; // 1 byte for the slave address
+	I2C3->CR2 |= (nbytes + 1) << I2C_CR2_NBYTES_Pos; // 1 byte for the register address + nbyte for the data
 	I2C3->CR2 &= ~I2C_CR2_AUTOEND;
 
 	I2C3->CR2 |= I2C_CR2_START; // Start transaction
@@ -269,49 +271,59 @@ uint8_t I2C3_WRITE(uint8_t device_address, uint8_t register_address, uint8_t * b
 	while (((I2C3->ISR) & I2C_ISR_TXIS) != I2C_ISR_TXIS){
 		timeout--;
 		if (timeout == 0) {
+			I2C3_STOP();
 			return 1;
 		}
 	}
 
-	I2C3->TXDR = register_address; // Send the slave address
 	timeout = 100000;
-	while (((I2C3->ISR) & I2C_ISR_TC) != I2C_ISR_TC){
-		timeout--;
-		if (timeout == 0) {
-			return 2;
-		}
-	}
-
-	I2C3->CR2 &= ~I2C_CR2_NBYTES_Msk; // Reset NBYTES register
-	I2C3->CR2 |= nbytes << I2C_CR2_NBYTES_Pos; // Set NBYTES register
-
-	I2C3->CR2 |= I2C_CR2_START; // Start transaction
-
-	timeout = 100000;
-	while (n < nbytes) {
+	while (n < nbytes + 1) {
 		if ((I2C3->ISR & I2C_ISR_NACKF) == I2C_ISR_NACKF) {
+			I2C3_STOP();
 			return 5;
 		}
 		while ((I2C3->ISR & I2C_ISR_TXE) != I2C_ISR_TXE){
 			timeout--;
 			if (timeout == 0) {
+				I2C3_STOP();
 				return 3;
 			}
 		}
-		I2C3->TXDR = (0x80) & I2C_TXDR_TXDATA;
-		buffer++;
+		if (n == 0) {
+			I2C3->TXDR = register_address & I2C_TXDR_TXDATA; // Send the slave address at first
+		}
+		else {
+			I2C3->TXDR = (*buffer) & I2C_TXDR_TXDATA;
+			buffer++;
+		}
+
 		n++;
 	}
 
-	I2C3->CR2 |= I2C_CR2_STOP;
-
+	// All bytes were sent, waiting for TC flag
 	timeout = 100000;
-	while ((I2C3->ISR & I2C_ISR_STOPF) != I2C_ISR_STOPF){
+	while (((I2C3->ISR) & I2C_ISR_TC) != I2C_ISR_TC){
 		timeout--;
 		if (timeout == 0) {
-			return 4;
+			I2C3_STOP();
+			return 2;
 		}
 	}
 
-	return 0 ;
+	I2C3_STOP();
+	return 0;
+}
+
+void I2C3_STOP(void){
+	uint32_t timeout = 100000;
+
+	I2C3->CR2 |= I2C_CR2_STOP;
+	while ((I2C3->ISR & I2C_ISR_STOPF) != I2C_ISR_STOPF){
+		timeout--;
+		if (timeout == 0) {
+			return ;
+		}
+	}
+
+	I2C3->ICR = I2C_ICR_STOPCF | I2C_ICR_NACKCF;
 }

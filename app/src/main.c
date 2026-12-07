@@ -17,6 +17,12 @@
  */
 #include "main.h"
 
+#define LPS25HB_ADDR 0x5DU
+#define LPS25HB_CTRL_REG_1_ADDR 0x20U
+#define LPS25HB_CTRL_REG_2_ADDR 0x21U
+#define LPS25HB_STATUS_REG_ADDR 0x27U
+#define LPS25HB_PRESS_OUT_XL_ADDR 0x28U
+
 int main()
 {
 	SystemCoreClockUpdate();
@@ -29,23 +35,43 @@ int main()
 	my_printf("\r\nConsole ready!\r\n");
 	my_printf("SYSCLK = %d Hz\r\n", SystemCoreClock);
 
-	I2C3_Init();
-	uint8_t rx_data[3];
-	uint8_t tx_data[1]; // Set 1st bit to enable the sensor other are default values
-	tx_data[1] = 0x80;
+
+
+	//LPS25HB test
+
+	uint8_t ctrl_reg_1_buffer;
+	uint8_t ctrl_reg_2_buffer;
+	uint8_t status_reg_buffer;
+	uint8_t pressure_buffer[3];
+	uint8_t whoiam;
 	uint8_t debug;
-	debug = I2C3_WRITE(0b1011101,  0x20, tx_data, 1);
+	ctrl_reg_1_buffer = 0x80;
+	ctrl_reg_2_buffer = 0x01;
+	uint8_t ctrl_reg_1_buffer_READ;
+	uint8_t ctrl_reg_2_buffer_READ;
+
 	I2C3_Init();
-	debug = I2C3_READ(0b1011101, 0x28, rx_data, 3);
-	my_printf("Debug : %d\r\n",debug);
-	my_printf("Pression : %d hPa\r\n\r\n", (uint32_t)(rx_data[0] | rx_data[1] << 8U | rx_data[2] << 16U)/4096);
-	//uint32_t i;
-	//while (1){
-	//	debug = I2C3_READ(0b1011101, 0x28, rx_data, 3);
-	//	my_printf("Debug : %d\r\n",debug);
-	//	my_printf("Pression : %d hPa\r\n\r\n", (uint32_t)(rx_data[0] | rx_data[1] << 8U | rx_data[2] << 16U)/4096);
-//
-	//	for (i = 100000 ; i > 0 ; i--){}
-	//}
+	debug = I2C3_WRITE(LPS25HB_ADDR, LPS25HB_CTRL_REG_1_ADDR , &ctrl_reg_1_buffer, 1);
+	I2C3_READ(LPS25HB_ADDR, LPS25HB_CTRL_REG_1_ADDR, &ctrl_reg_1_buffer_READ, 1);
+	my_printf("CTRL_REG_1 | debug : %d, reg : 0x%x\r\n",debug,ctrl_reg_1_buffer_READ);
+
+	debug = I2C3_WRITE(LPS25HB_ADDR, LPS25HB_CTRL_REG_2_ADDR , &ctrl_reg_2_buffer, 1);
+	I2C3_READ(LPS25HB_ADDR, LPS25HB_CTRL_REG_2_ADDR, &ctrl_reg_2_buffer_READ, 1);
+	my_printf("CTRL_REG_2 | debug : %d, reg : 0x%x\r\n",debug,ctrl_reg_2_buffer_READ);
+
+
+	I2C3_READ(LPS25HB_ADDR, 0x0F, &whoiam, 1);
+	my_printf("Who I am : %x\r\n",whoiam);
+
+	while ((status_reg_buffer & 0x02) != 0x02){
+		debug = I2C3_READ(LPS25HB_ADDR, LPS25HB_STATUS_REG_ADDR, &status_reg_buffer, 1);
+		//my_printf("%debug : d, status_reg : %x\r\n",debug,status_reg_buffer);
+	}
+
+
+	I2C3_READ(LPS25HB_ADDR, LPS25HB_PRESS_OUT_XL_ADDR, pressure_buffer, 3);
+	my_printf("%d hPa\r\n",(pressure_buffer[0] | pressure_buffer[1] << 8 | pressure_buffer[2] << 16)/4096);
+	my_printf("%d hPa\r\n",(pressure_buffer[0] | pressure_buffer[1] << 8 | pressure_buffer[2] << 16));
+
 	return 0;
 }
