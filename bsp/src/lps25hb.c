@@ -8,6 +8,35 @@
 #include "lps25hb.h"
 
 
+/*
+ * Description : 	Power on the LPS25HB sensor
+ * Parameters :
+ * Returns :
+*/
+
+void LPS25HB_On(void){
+
+}
+
+
+/*
+ * Description : 	Power off the LPS25HB sensor
+ * Parameters :
+ * Returns :
+*/
+
+void LPS25HB_Off(void){
+
+}
+
+
+/*
+ * Description : 	Configure the sensor in one-shot mode
+ * 					Needed for each measure
+ * Parameters :
+ * Returns :
+*/
+
 void LPS25HB_Init(void){
 	uint8_t ctrl_reg_1_buffer;
 	uint8_t ctrl_reg_2_buffer;
@@ -18,6 +47,12 @@ void LPS25HB_Init(void){
 	return;
 }
 
+
+/*
+ * Description : 	Initialize LED2 on PA5
+ * Parameters :
+ * Returns :
+*/
 
 uint32_t LPS25HB_Read_Pressure_Raw(void){
 	uint8_t pressure_buffer[3];
@@ -34,10 +69,22 @@ uint32_t LPS25HB_Read_Pressure_Raw(void){
 }
 
 
+/*
+ * Description : 	Initialize LED2 on PA5
+ * Parameters :
+ * Returns :
+*/
+
 float LPS25HB_Read_Pressure_hPa(void){
 	return LPS25HB_Read_Pressure_Raw()/4096;
 }
 
+
+/*
+ * Description : 	Initialize LED2 on PA5
+ * Parameters :
+ * Returns :
+*/
 
 uint32_t LPS25HB_Read_Temperature_Raw(void){
 	uint8_t temperature_buffer[2];
@@ -54,8 +101,14 @@ uint32_t LPS25HB_Read_Temperature_Raw(void){
 }
 
 
+/*
+ * Description : 	Initialize LED2 on PA5
+ * Parameters :
+ * Returns :
+*/
+
 float LPS25HB_Read_Temperature_degC(void){
-	return 0.0; // The ratio between degC and raw isnt specified in the datasheet
+	return 0.0; // The ratio between degC and raw isn't specified in the datasheet
 }
 
 

@@ -8,9 +8,17 @@
 #include "bsp.h"
 #include "main.h"
 
+
+//----------------------//
+// 			LED			//
+//----------------------//
+
+
 /*
- * Initialize LED2 on PA5
- */
+ * Description : 	Initialize LED2 on PA5
+ * Parameters :
+ * Returns :
+*/
 
 void LED_Init(void) {
 	// Start GPIOA clock
@@ -30,8 +38,10 @@ void LED_Init(void) {
 
 
 /*
- * Toggle the LED
- */
+ * Description : 	Toggle the LED
+ * Parameters :
+ * Returns :
+*/
 
 void LED_Toggle(void) {
 	// Toggle bit 5 of the output register (PA5 / LED)
@@ -39,8 +49,10 @@ void LED_Toggle(void) {
 }
 
 /*
- * Turn the LED on
- */
+ * Description : 	Turn the LED on
+ * Parameters :
+ * Returns :
+*/
 
 void LED_On(void) {
 	GPIOA->ODR = GPIO_BSRR_BS5;
@@ -48,17 +60,26 @@ void LED_On(void) {
 
 
 /*
- * Turn the LED off
- */
+ * Description : 	Turn the LED off
+ * Parameters :
+ * Returns :
+*/
 
 void LED_Off(void) {
 	GPIOA->ODR = GPIO_BSRR_BR5;
 }
 
 
+//----------------------//
+// 		PUSH BUTTON		//
+//----------------------//
+
+
 /*
- * Initialize the button on PC13
- */
+ * Description : 	Initialize the button on PC13
+ * Parameters :
+ * Returns :
+*/
 
 void Button_Init(void) {
 	// Start GPIOC clock
@@ -72,20 +93,31 @@ void Button_Init(void) {
 	GPIOC->PUPDR |= (0x1 << GPIO_PUPDR_PUPD13_Pos);
 }
 
+
+
 /*
- * Read the button state
- * Return 1 if it is pressed
- * else 0
- */
+ * Description : 	Read the button state
+ * Parameters :
+ * Returns :		1 if pushed
+ * 					else 0
+*/
+
 uint8_t Button_Get_State(void) {
 	return (GPIOC->IDR & GPIO_IDR_ID13) != GPIO_IDR_ID13;
 }
 
 
+//----------------------//
+// 		   UART2		//
+//----------------------//
+
+
 /*
- * Initialize USART2 at 9600 bauds/s
- * PA2 = RX
- * PA3 = TX
+ * Description : 	Initialize USART2 at 9600 bauds/s
+ * 					PA2 = RX
+ * 					PA3 = TX
+ * Parameters :
+ * Returns :
  */
 
 void USART2_Init(void) {
@@ -129,10 +161,17 @@ void USART2_Init(void) {
 }
 
 
+//----------------------//
+// 			I2C3		//
+//----------------------//
+
+
 /*
- * Initialize I2C3 peripheral at 100 kHz
- * PC0 = SCL
- * PC1 = SDA
+ * Description : 	Initialize I2C3 peripheral at 100 kHz
+ * 					PC0 = SCL
+ * 					PC1 = SDA
+ * Parameters :
+ * Returns :
  */
 
 void I2C3_Init(void) {
@@ -184,12 +223,36 @@ void I2C3_Init(void) {
 
 }
 
+
+/*
+ * Description : Reset I2C3
+ * Parameters :
+ * Returns :
+ */
+
+void I2C3_Reset(void){
+	I2C3->CR1 &= ~I2C_CR1_PE;
+	if ((I2C3->CR1 & I2C_CR1_PE) != I2C_CR1_PE) {}
+	I2C3->CR1 |= I2C_CR1_PE;
+}
+
+
+/*
+ * Description : Read a single or multiple bytes on I2C3 line as controller receiver
+ * Parameters :
+ * 				device_address : address of the slave device
+ * 				register_address :
+ * 				* buffer : pointer of the data buffer
+ * 				nbytes : number of bytes to read
+ * Returns : debug value
+ */
+
 uint8_t I2C3_READ(uint8_t device_address, uint8_t register_address, uint8_t * buffer, uint8_t nbytes){
 	uint8_t n = 0;
 	uint32_t timeout;
 
 	I2C3->CR2 &= ~I2C_CR2_SADD_Msk;
-	I2C3->CR2 |= device_address <<1U << I2C_CR2_SADD_Pos;
+	I2C3->CR2 |= device_address << 1U << I2C_CR2_SADD_Pos;
 
 	I2C3->CR2 &= ~I2C_CR2_RD_WRN; // Write mode3
 
@@ -250,6 +313,17 @@ uint8_t I2C3_READ(uint8_t device_address, uint8_t register_address, uint8_t * bu
 
 	return 0 ;
 }
+
+
+/*
+ * Description : Write a single or multiple bytes on the selected slave device memory as controller transmitter
+ * Parameters :
+ * 				device_address : address of the slave device
+ * 				register_address :
+ * 				* buffer : pointer of the data buffer
+ * 				nbytes : number of bytes to write
+ * Returns : debug value
+ */
 
 uint8_t I2C3_WRITE(uint8_t device_address, uint8_t register_address, uint8_t * buffer, uint8_t nbytes){
 	uint8_t n = 0;
@@ -314,6 +388,12 @@ uint8_t I2C3_WRITE(uint8_t device_address, uint8_t register_address, uint8_t * b
 	return 0;
 }
 
+
+/*
+ * Description : Stop transaction cleanly
+ * Parameters :
+ * Returns :
+ */
 void I2C3_STOP(void){
 	uint32_t timeout = 100000;
 
