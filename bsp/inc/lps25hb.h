@@ -73,7 +73,7 @@ float LPS25HB_Read_Pressure_hPa(void);
  * Returns :		Temperature count
 */
 
-uint32_t LPS25HB_Read_Temperature_Raw(void);
+int16_t LPS25HB_Read_Temperature_Raw(void);
 
 
 /*

@@ -19,8 +19,10 @@
 
 int main()
 {
+	uint8_t sent = 0;
 	SystemCoreClockUpdate();
 
+	Button_Init();
 	// Initialize Debug Console
 	USART2_Init();
 	my_printf("\r\nConsole ready!\r\n");
@@ -29,11 +31,23 @@ int main()
 
 	I2C3_Init();
 
-	my_printf("Raw pressure : %d\r\n",LPS25HB_Read_Pressure_Raw());
+	//my_printf("Raw pressure : %d\r\n",LPS25HB_Read_Pressure_Raw());
+	//my_printf("Pressure : %d hPa\r\n",(uint32_t)(LPS25HB_Read_Pressure_hPa())); // my_printf does not support float
 
-	//my_printf("%d hPa\r\n",LPS25HB_Read_Pressure_hPa()); // my_printf does not support float
+	//my_printf("Raw temperature : %d\r\n",LPS25HB_Read_Temperature_Raw());
+	//my_printf("Temperature : %d degC\r\n",(int32_t)(LPS25HB_Read_Temperature_degC()));
 
-	my_printf("Raw temperature : %d\r\n",LPS25HB_Read_Temperature_Raw());
-
+	while (1){
+		if (Button_Get_State() == 1){
+			if (sent == 0){
+				my_printf("Pressure : %d hPa\r\n",(uint32_t)(LPS25HB_Read_Pressure_hPa()));
+				my_printf("Temperature : %d degC\r\n",(int32_t)(LPS25HB_Read_Temperature_degC()));
+				sent = 1;
+			}
+		}
+		else{
+			sent = 0;
+		}
+	}
 	return 0;
 }

@@ -76,7 +76,7 @@ uint32_t LPS25HB_Read_Pressure_Raw(void){
 */
 
 float LPS25HB_Read_Pressure_hPa(void){
-	return LPS25HB_Read_Pressure_Raw()/4096;
+	return LPS25HB_Read_Pressure_Raw()/4096.0;
 }
 
 
@@ -86,7 +86,7 @@ float LPS25HB_Read_Pressure_hPa(void){
  * Returns :
 */
 
-uint32_t LPS25HB_Read_Temperature_Raw(void){
+int16_t LPS25HB_Read_Temperature_Raw(void){
 	uint8_t temperature_buffer[2];
 	uint8_t status_reg_buffer;
 
@@ -97,7 +97,7 @@ uint32_t LPS25HB_Read_Temperature_Raw(void){
 	}
 
 	I2C3_READ(LPS25HB_ADDR, LPS25HB_TEMP_OUT_L_ADDR, temperature_buffer, 2);
-	return (uint32_t)(temperature_buffer[0] | temperature_buffer[1] << 8U);
+	return (int16_t)(temperature_buffer[0] | (temperature_buffer[1] << 8U));
 }
 
 
@@ -108,7 +108,8 @@ uint32_t LPS25HB_Read_Temperature_Raw(void){
 */
 
 float LPS25HB_Read_Temperature_degC(void){
-	return 0.0; // The ratio between degC and raw isn't specified in the datasheet
+	int16_t temp = LPS25HB_Read_Temperature_Raw();
+	return (temp/480.0) + 42.5;
 }
 
 
