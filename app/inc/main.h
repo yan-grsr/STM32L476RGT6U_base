@@ -10,6 +10,7 @@
 
 #include "bsp.h"
 #include "lps25hb.h"
+#include "sd.h"
 
 int my_printf	(const char *format, ...);
 int my_sprintf	(char *out, const char *format, ...);

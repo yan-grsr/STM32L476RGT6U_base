@@ -40,35 +40,9 @@ void SD_Init(void) {
 	GPIOD->AFR[0] &= 0xFFFFFFCF; // Reset PD2 AF
 	GPIOD->AFR[0] |= 0x00000020; // Set PD2 to AF12
 
-	/* SDIO configuration */
+	/* SDMMC configuration */
 
-	/* Step 1 : Identification */
-
-}
-
-
-/*
- * For the SD I/O card, the registration process is accomplished as follows:
- * 1. The bus is activated.
- * 2. The SDMMC card host sends IO_SEND_OP_COND (CMD5).
- * 3. The cards respond with the contents of their operation condition registers.
- * 4. The incompatible cards are set to the inactive state.
- * 5. The SDMMC card host issues SET_RELATIVE_ADDR (CMD3) to an active card with
- * an address. This new address is called the relative card address (RCA); it is shorter
- * than the CID and addresses the card. The assigned card changes to the Standby state.
- * The SDMMC card host can reissue this command to change the RCA. The RCA of the
- * card is the last assigned value.
- */
-
-/*
-void SD_Identification(void){
-	SDMMC_
-}
-
-void SD_Command(){
+	SDMMC1->CLKCR |= (SDMMC_CLKCR_BYPASS | SDMMC_CLKCR_HWFC_EN);
+	SDMMC1->POWER |= SDMMC_POWER_PWRCTRL; // Power-on
 
 }
-
-void SD_Read(){
-
-}*/
