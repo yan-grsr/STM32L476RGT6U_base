@@ -11,6 +11,29 @@
 #include "stm32l4xx.h"
 
 //----------------------//
+// 		  Clock	    	//
+//----------------------//
+
+
+/*
+ * Description : 	Initialize PLL48M1CLK at 48 MHz for USB, RNG and SDMMC peripherals
+ * Parameters :
+ * Returns :
+*/
+
+void PLL_Init(void);
+
+
+/*
+ * Description : 	Initialize main clock at 4 Mhz
+ * Parameters :
+ * Returns :
+*/
+
+void SystemClock_Init(void);
+
+
+//----------------------//
 // 			LED			//
 //----------------------//
 

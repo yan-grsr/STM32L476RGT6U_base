@@ -11,6 +11,7 @@ int main()
 	my_printf("SYSCLK = %d Hz\r\n", SystemCoreClock);
 
 	SD_Init();
+	SD_Send_Cmd(CMD0_GO_IDLE_STATE, 0x00000000);
 	while(1){
 
 	}

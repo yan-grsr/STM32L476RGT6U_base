@@ -8,6 +8,62 @@
 #include "bsp.h"
 #include "main.h"
 
+//----------------------//
+// 		  Clock	    	//
+//----------------------//
+
+
+/*
+ * Description : 	Initialize SYSCLK at X Mhz from X
+ * Parameters :
+ * Returns :
+*/
+
+void SystemClock_Init(void){
+	// Default config at 4MHz is good enough
+	// I will write the function later if needed
+}
+
+
+/*
+ * Description : 	Initialize PLL48M1CLK at 48 MHz for USB, RNG and SDMMC peripherals
+ * Parameters :
+ * Returns :
+*/
+
+void PLL_Init(void){
+	// Disable PLL
+	RCC->CR &= ~RCC_CR_PLLON;
+
+	// Wait until PLLRDY is cleared
+	while((RCC->CR & RCC_CR_PLLRDY) == RCC_CR_PLLRDY);
+
+	// Change the PLL settings
+	RCC->PLLCFGR &= 0x00001000; // Reset PLL
+
+	// Set MSI as PLL input clock
+	RCC->PLLCFGR |= 1;
+	/*
+	 * f(VCO output clock) = f(PLL clock input)  * (PLLN / PLLM)
+	 * f(PLL48M1CLK) = f(VCO output clock) / PLLQ
+	 * In this case PLL is driven by the MSI clock at 4 MHz
+	 * PLLQ = 2 (0b00), PLLM = 1 (0b000) and PLLN = 24 (0b00011000)
+	 */
+
+	// PLLQ and PLLM are already set
+	RCC->PLLCFGR |= 0x18 << RCC_PLLCFGR_PLLN_Pos;
+
+	// Enable PLL
+	RCC->CR |= RCC_CR_PLLON;
+
+	// Enable PLL48M1CLK
+	RCC->PLLCFGR |= RCC_PLLCFGR_PLLQEN;
+
+	// Select PLL48M1CLK as UBS, RNG and SDMMC input clock
+	RCC->CCIPR &= ~RCC_CCIPR_CLK48SEL;
+	RCC->CCIPR |= 2 << RCC_CCIPR_CLK48SEL_Pos;
+
+}
 
 //----------------------//
 // 			LED			//
