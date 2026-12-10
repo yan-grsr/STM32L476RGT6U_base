@@ -14,6 +14,14 @@
  */
 
 #include "sd.h"
+#include "main.h"
+
+
+/*
+ * Description : 	Power on the LPS25HB sensor
+ * Parameters :
+ * Returns :
+*/
 
 void SD_Init(void) {
 
@@ -62,14 +70,164 @@ void SD_Init(void) {
 	// Power-on
 	SDMMC1->POWER |= SDMMC_POWER_PWRCTRL; // Power-on
 
+	/* Identification mode */
+
+
 }
 
-void SD_Send_Cmd(uint8_t cmd_index, uint32_t arg){
+
+/*
+ * Description : 	Power on the LPS25HB sensor
+ * Parameters :
+ * Returns :
+*/
+
+
+uint8_t SD_Send_Cmd(uint8_t cmd_index, uint32_t arg, uint8_t resp_format, sd_card_t sd_card){
+
+	uint32_t timeout = 100000;
+
+	// handling response size
+	uint8_t resp_size;
+	if (resp_format == 0){
+		resp_size = NO_RESP;
+	}
+	else if(resp_format == 2){
+		resp_size = LONG_RESP;
+	}
+	else {
+		resp_size = SHORT_RESP;
+	}
+
+	// Preparing the command
+	// no data steaming => WAITPEND always 0
 	SDMMC1->ARG &= 0x00000000; // Reset ARG
 	SDMMC1->CMD &= 0x00000000; // Reset CMD
 
 	SDMMC1->ARG |= arg;
 	SDMMC1->CMD |= cmd_index;
+	SDMMC1->CMD |= resp_size << SDMMC_CMD_WAITINT_Pos;
 
+	// Send the command
 	SDMMC1->CMD |= SDMMC_CMD_CPSMEN;
+
+	// Wait until the command is sent
+	while(((SDMMC1->STA & SDMMC_STA_CMDSENT) != SDMMC_STA_CMDSENT) && timeout > 0){
+		timeout--;
+	}
+
+	if (timeout == 0){
+		return CMD_NOT_SENT;
+	}
+	else {
+		SDMMC1->ICR |= SDMMC_ICR_CMDSENTC;
+
+		// Response handling
+		switch (resp_format) {
+
+			case R0:
+				return CMD_OK;
+
+			case R1:
+				sd_card.card_status = SDMMC1->RESP1;
+				return CMD_OK;
+
+			case R2:
+				if((cmd_index == CMD2_ALL_SEND_CID) | (cmd_index == CMD10_SEND_CID)){
+					sd_card.CID[3] = SDMMC1->RESP1;
+					sd_card.CID[2] = SDMMC1->RESP2;
+					sd_card.CID[1] = SDMMC1->RESP3;
+					sd_card.CID[0] = SDMMC1->RESP4;
+					return CMD_OK;
+
+				}
+				else if(cmd_index == CMD9_SEND_CSD){
+					sd_card.CSD[3] = SDMMC1->RESP1;
+					sd_card.CSD[2] = SDMMC1->RESP2;
+					sd_card.CSD[1] = SDMMC1->RESP3;
+					sd_card.CSD[0] = SDMMC1->RESP4;
+					return CMD_OK;
+				}
+				else {
+					return UNSUPPORTED_RESP_FORMAT;
+				}
+
+			case R3:
+				if (cmd_index == CMD10_SEND_CID){
+					sd_card.OCR = SDMMC1->RESP1;
+					return CMD_OK;
+				}
+				else {
+					return UNDEFINED_RESP_FORMAT;
+				}
+
+			case R4:
+				if (cmd_index == CMD39_FAST_IO){
+					sd_card.RCA = SDMMC1->RESP1 << 16U;
+					sd_card.regiter_address = (0xFF & (SDMMC1->RESP1 << 8U));
+					sd_card.read_register_content = (0xFF & SDMMC1->RESP1);
+					return CMD_OK;
+				}
+				else {
+					return UNSUPPORTED_RESP_FORMAT;
+				}
+
+			case R4b:
+				if (cmd_index == CMD5_IO_SEND_OP_COND){
+					// maybe later
+					return CMD_OK;
+				}
+				else {
+					return UNSUPPORTED_RESP_FORMAT;
+				}
+
+			case R5:
+				return UNSUPPORTED_RESP_FORMAT;
+
+			case R6:
+				if (cmd_index == CMD3_SET_RELATIVE_ADDR){
+					sd_card.RCA = SDMMC1->RESP1 << 16U;
+					return CMD_OK;
+				}
+				else {
+					return UNSUPPORTED_RESP_FORMAT;
+				}
+
+			default:
+				return UNDEFINED_RESP_FORMAT;
+		}
+	}
 }
+
+
+/*
+ * Description : 	Power on the LPS25HB sensor
+ * Parameters :
+ * Returns :
+*/
+
+uint8_t SD_Wait_Resp(void){
+
+	// Wait until the response is received or a failure append
+	while ((SDMMC1->STA & SDMMC_STA_CMDREND) != SDMMC_STA_CMDREND){
+
+		// Check for timeout
+		if ((SDMMC1->STA & SDMMC_STA_CTIMEOUT) == SDMMC_STA_CTIMEOUT){
+			// Clear flags
+			SDMMC1->ICR |= (SDMMC_ICR_CMDRENDC | SDMMC_ICR_CTIMEOUTC);
+			return CMD_TIMEOUT;
+		}
+
+		// Check for CRC failure
+		else if((SDMMC1->STA & SDMMC_STA_CCRCFAIL) == SDMMC_STA_CCRCFAIL){
+			// Clear flags
+			SDMMC1->ICR |= (SDMMC_ICR_CMDRENDC | SDMMC_ICR_CCRCFAILC);
+			return CMD_CRC_FAIL;
+		}
+	}
+
+	SDMMC1->ICR |= SDMMC_ICR_CMDRENDC; // Clear flag
+	return CMD_OK; // Response received
+
+}
+
