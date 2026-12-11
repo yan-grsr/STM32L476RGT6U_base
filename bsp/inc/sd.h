@@ -193,6 +193,8 @@
 #define UNSUPPORTED_RESP_FORMAT			4	// Response format exist but is not used for SD memory card
 #define UNDEFINED_RESP_FORMAT			5	// Response format do not exist
 
+#define CLEAR_ALL_FLAG					0x004005FF
+
 // SD
 typedef struct sd_card{
 	uint32_t card_status;
@@ -209,7 +211,16 @@ typedef struct sd_card{
  * Returns :
 */
 
-void SD_Init(void);
+uint8_t SD_Identification(sd_card_t sd_card);
+
+
+/*
+ * Description : 	Power on the LPS25HB sensor
+ * Parameters :
+ * Returns :
+*/
+
+void SD_GPIO_Init(void);
 
 
 /*

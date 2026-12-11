@@ -23,7 +23,7 @@
  * Returns :
 */
 
-void SD_Init(void) {
+void SD_GPIO_Init(void) {
 
 	// PLL drive SDDMCCLK at 48 MHz
 	PLL_Init();
@@ -69,12 +69,55 @@ void SD_Init(void) {
 
 	// Power-on
 	SDMMC1->POWER |= SDMMC_POWER_PWRCTRL; // Power-on
+}
+
+
+/*
+ * Description : 	Power on the LPS25HB sensor
+ * Parameters :
+ * Returns :
+*/
+
+uint8_t SD_Identification(sd_card_t sd_card) {
+
+	uint8_t err;
+	/* SDMMC configuration */
+
+	RCC->APB2ENR |= RCC_APB2ENR_SDMMC1EN;
+
+	// Reset CLKCR register
+	SDMMC1->CLKCR &= 0x00000000;
+
+	// Identification mode require f(SDMMC_CK) = 400 kHz
+	// f(SDMMC_CK) = f(SDDMCCLK) / (CLKDIV + 2) => CLKDIV = 118
+	SDMMC1->CLKCR |= 118 << SDMMC_CLKCR_CLKDIV_Pos;
+
+	// Enable SDDMC_CK
+	SDMMC1->CLKCR |= SDMMC_CLKCR_CLKEN;
+
+	// Power-on
+	SDMMC1->POWER |= SDMMC_POWER_PWRCTRL; // Power-on
 
 	/* Identification mode */
 
+	// Card Reset
+	err = SD_Send_Cmd(CMD0_GO_IDLE_STATE, 0x00000000, R0, sd_card);
+	if (err != CMD_OK){
+		my_printf("CMD0 err = %d\r\n",err);
+		return err;
+	}
+	// Operating Condition Validation
+	// Voltage range : arg[11:8] = 0b0001 <=> 2.7-3.6V
+	// Check pattern : arg[7:0] = 0b00001110
+	err = SD_Send_Cmd(CMD8_SEND_IF_COND, 0x0000010E, R7, sd_card);
+	//err = SD_Send_Cmd(CMD0_GO_IDLE_STATE, 0x00000000, R0, sd_card);
 
+	if (err != CMD_OK){
+		my_printf("CMD8 err = %d\r\n",err);
+		return err;
+	}
+	return CMD_OK;
 }
-
 
 /*
  * Description : 	Power on the LPS25HB sensor
@@ -85,7 +128,7 @@ void SD_Init(void) {
 
 uint8_t SD_Send_Cmd(uint8_t cmd_index, uint32_t arg, uint8_t resp_format, sd_card_t sd_card){
 
-	uint32_t timeout = 100000;
+	uint8_t err;
 
 	// handling response size
 	uint8_t resp_size;
@@ -106,22 +149,19 @@ uint8_t SD_Send_Cmd(uint8_t cmd_index, uint32_t arg, uint8_t resp_format, sd_car
 
 	SDMMC1->ARG |= arg;
 	SDMMC1->CMD |= cmd_index;
-	SDMMC1->CMD |= resp_size << SDMMC_CMD_WAITINT_Pos;
+	SDMMC1->CMD |= resp_size << SDMMC_CMD_WAITRESP_Pos;
 
 	// Send the command
 	SDMMC1->CMD |= SDMMC_CMD_CPSMEN;
 
 	// Wait until the command is sent
-	while(((SDMMC1->STA & SDMMC_STA_CMDSENT) != SDMMC_STA_CMDSENT) && timeout > 0){
-		timeout--;
-	}
-
-	if (timeout == 0){
-		return CMD_NOT_SENT;
+	err = SD_Wait_Resp();
+	if (err != CMD_OK)
+	{
+		return err;
 	}
 	else {
-		SDMMC1->ICR |= SDMMC_ICR_CMDSENTC;
-
+		SDMMC1->CMD &= ~SDMMC_CMD_CPSMEN;
 		// Response handling
 		switch (resp_format) {
 			// No response
@@ -212,26 +252,26 @@ uint8_t SD_Send_Cmd(uint8_t cmd_index, uint32_t arg, uint8_t resp_format, sd_car
 */
 
 uint8_t SD_Wait_Resp(void){
+	uint32_t timeout = 1000000;
 
 	// Wait until the response is received or a failure append
-	while ((SDMMC1->STA & SDMMC_STA_CMDREND) != SDMMC_STA_CMDREND){
-
+	while(((SDMMC1->STA & (SDMMC_STA_CMDSENT | SDMMC_STA_CMDREND)) == RESET) && (timeout > 0)){
 		// Check for timeout
 		if ((SDMMC1->STA & SDMMC_STA_CTIMEOUT) == SDMMC_STA_CTIMEOUT){
 			// Clear flags
-			SDMMC1->ICR |= (SDMMC_ICR_CMDRENDC | SDMMC_ICR_CTIMEOUTC);
+			SDMMC1->ICR = CLEAR_ALL_FLAG;
 			return CMD_TIMEOUT;
 		}
 
 		// Check for CRC failure
-		else if((SDMMC1->STA & SDMMC_STA_CCRCFAIL) == SDMMC_STA_CCRCFAIL){
+		if((SDMMC1->STA & SDMMC_STA_CCRCFAIL) == SDMMC_STA_CCRCFAIL){
 			// Clear flags
-			SDMMC1->ICR |= (SDMMC_ICR_CMDRENDC | SDMMC_ICR_CCRCFAILC);
+			SDMMC1->ICR = CLEAR_ALL_FLAG;
 			return CMD_CRC_FAIL;
 		}
+		timeout--;
 	}
-
-	SDMMC1->ICR |= SDMMC_ICR_CMDRENDC; // Clear flag
+	SDMMC1->ICR = CLEAR_ALL_FLAG; // Clear flag
 	return CMD_OK; // Response received
 
 }
