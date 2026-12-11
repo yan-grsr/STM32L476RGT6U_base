@@ -124,14 +124,20 @@ uint8_t SD_Send_Cmd(uint8_t cmd_index, uint32_t arg, uint8_t resp_format, sd_car
 
 		// Response handling
 		switch (resp_format) {
-
+			// No response
 			case R0:
-				return CMD_OK;
+				if ((cmd_index == CMD0_GO_IDLE_STATE) | (cmd_index == CMD15_GO_INACTIVE_STATE)){
+					return CMD_OK;
+				}
+				else {
+					return UNSUPPORTED_RESP_FORMAT;
+				}
 
 			case R1:
 				sd_card.card_status = SDMMC1->RESP1;
 				return CMD_OK;
 
+			// Returned only by CMD2, CMD9, CMD10
 			case R2:
 				if((cmd_index == CMD2_ALL_SEND_CID) | (cmd_index == CMD10_SEND_CID)){
 					sd_card.CID[3] = SDMMC1->RESP1;
@@ -152,41 +158,40 @@ uint8_t SD_Send_Cmd(uint8_t cmd_index, uint32_t arg, uint8_t resp_format, sd_car
 					return UNSUPPORTED_RESP_FORMAT;
 				}
 
+			// Returned only by ACMD41
 			case R3:
-				if (cmd_index == CMD10_SEND_CID){
+				if (cmd_index == ACMD41_SD_APP_OP_COND){
 					sd_card.OCR = SDMMC1->RESP1;
 					return CMD_OK;
 				}
 				else {
-					return UNDEFINED_RESP_FORMAT;
+					return UNSUPPORTED_RESP_FORMAT;
 				}
 
+			// Not needed for SD memory card
 			case R4:
-				if (cmd_index == CMD39_FAST_IO){
-					sd_card.RCA = SDMMC1->RESP1 << 16U;
-					sd_card.regiter_address = (0xFF & (SDMMC1->RESP1 << 8U));
-					sd_card.read_register_content = (0xFF & SDMMC1->RESP1);
-					return CMD_OK;
-				}
-				else {
-					return UNSUPPORTED_RESP_FORMAT;
-				}
+				return UNSUPPORTED_RESP_FORMAT;
 
+			// Not needed for SD memory card
 			case R4b:
-				if (cmd_index == CMD5_IO_SEND_OP_COND){
-					// maybe later
-					return CMD_OK;
-				}
-				else {
-					return UNSUPPORTED_RESP_FORMAT;
-				}
+				return UNSUPPORTED_RESP_FORMAT;
 
+			// Not needed for SD memory card
 			case R5:
 				return UNSUPPORTED_RESP_FORMAT;
 
+			// Returned only by CMD3
 			case R6:
 				if (cmd_index == CMD3_SET_RELATIVE_ADDR){
 					sd_card.RCA = SDMMC1->RESP1 << 16U;
+					return CMD_OK;
+				}
+				else {
+					return UNSUPPORTED_RESP_FORMAT;
+				}
+
+			case R7:
+				if (cmd_index == CMD8_SEND_IF_COND){
 					return CMD_OK;
 				}
 				else {
